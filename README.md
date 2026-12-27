@@ -32,4 +32,4 @@ python -m http.server 8000 --directory web   # the website, nothing to build
 bash android/build.sh                        # the Android app, needs a JDK and the Android SDK
 ```
 
-How it works, tests and releases: [docs/technical.md](docs/technical.md)
+What it is meant to be: [docs/SPEC.md](docs/SPEC.md). How it works, tests and releases: [docs/technical.md](docs/technical.md)
