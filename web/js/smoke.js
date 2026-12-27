@@ -19,6 +19,7 @@ export class Smoke {
     this.fluid = new Fluid(this.kit);
     this.looks = new Looks(this.kit);
     this.tool = 'paint';
+    this.grip = 11; // how quickly a finger loosens a picture
     this.paused = false;
     this.auto = null;
     this.next = 0;
@@ -120,7 +121,7 @@ export class Smoke {
     this.copies((place, turn, hand) => {
       const a = place(finger.from), b = place(finger.at), v = turn(speed);
       if (wave) this.looks.water.touch(a, b, .014 + radius * .35, wave);
-      if (this.picture.there) this.picture.rub(fluid, a, b, radius * (tool === 'paint' ? 1.1 : 1.7), 1 - Math.exp(-dt * 11), this.medium, time, tool === 'wipe');
+      if (this.picture.there) this.picture.rub(fluid, a, b, radius * (tool === 'paint' ? 1.1 : 1.7), 1 - Math.exp(-dt * this.grip), this.medium, time, tool === 'wipe');
       if (tool === 'paint') {
         const amount = dt * (3.2 + 19 * Math.min(pace, top));
         this.pour(a, b, this.ink(finger.colour, finger.travel + (resting ? finger.time / 9000 : 0)), amount, radius, time);
@@ -162,9 +163,9 @@ export class Smoke {
     });
   }
 
-  /** Paints by itself until a finger comes: three brushes that wander in loops. */
-  startAuto(seconds = Infinity) {
-    this.auto = { left: seconds, time: Math.random() * 40, brushes: [0, 1, 2].map(i => ({ colour: this.next + i, last: null, travel: 0 })) };
+  /** Paints by itself until a finger comes: three brushes that wander in loops, slower with a smaller `pace`. */
+  startAuto(seconds = Infinity, pace = 1) {
+    this.auto = { pace, left: seconds, time: Math.random() * 40, brushes: [0, 1, 2].map(i => ({ colour: this.next + i, last: null, travel: 0 })) };
     this.next += 3;
   }
 
@@ -175,7 +176,7 @@ export class Smoke {
     auto.left -= dt;
     if (auto.left <= 0) return this.stopAuto();
     auto.time += dt;
-    const t = auto.time * .95, half = fluid.aspect / 2;
+    const t = auto.time * .95 * auto.pace, half = fluid.aspect / 2;
     auto.brushes.forEach((brush, i) => {
       const s = t + i * 2.1;
       // Breathing in and out: a brush lifts now and then, so that the picture keeps some air.

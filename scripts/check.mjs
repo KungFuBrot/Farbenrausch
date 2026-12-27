@@ -19,7 +19,7 @@ try {
       save(data, name) { calls.push(['save', data.length, name, data.slice(0, 11)]); setTimeout(() => farbenrausch.saved(true)); },
       share(data, name) { calls.push(['share', data.length, name]); },
       wallpaper(data, home, lock) { calls.push(['wallpaper', data.length, home, lock, data]); setTimeout(() => farbenrausch.wallpaperSet(true)); },
-      pick() { setTimeout(() => farbenrausch.picked('img/works/polar.webp')); }, wholeScreen(on) { calls.push(['wholeScreen', on]); },
+      live(config, photo) { calls.push(['live', config, photo]); }, pick() { setTimeout(() => farbenrausch.picked('img/works/polar.webp')); }, wholeScreen(on) { calls.push(['wholeScreen', on]); },
     };` });
   await page.open();
   const smoke = `(() => { const { kit } = farbenrausch.app.stage, d = farbenrausch.app.smoke.fluid.dye.read, a = new Float32Array(d.w * d.h * 4), gl = kit.gl;
@@ -72,7 +72,7 @@ try {
     await page.fingers([t => [80 + 250 * t, 300 + 100 * t]], 200);
     await press('Bild speichern');
     await until('document.querySelector(".keep img")?.naturalWidth', 'preview');
-    await press('Als Hintergrund');
+    await press('Als stehender Hintergrund');
     await press('Sperrbildschirm');
     await until('calls.some(c => c[0] === "wallpaper")', 'wallpaper');
     const seen = await run(`(async () => { const [, , home, lock, data] = calls.find(c => c[0] === 'wallpaper'); const image = new Image(); image.src = 'data:image/png;base64,' + data; await image.decode();
@@ -168,6 +168,55 @@ try {
     await press('English');
     assert.match(await run('document.querySelector("h1").textContent'), /Works to touch/);
     assert.equal(await run('document.documentElement.lang'), 'en');
+  });
+
+  await step('as moving wallpaper: every scene runs with what the app hands over, without controls', async () => {
+    const handed = [];
+    const hand = async () => {
+      await run('calls.length = 0');
+      await press('Save picture');
+      await until('document.querySelector(".keep img")?.naturalWidth', 'preview');
+      await press('As moving wallpaper');
+      await until('calls.some(c => c[0] === "live")', 'live');
+      handed.push(await run('calls.find(c => c[0] === "live")'));
+    };
+    for (const id of ['garden', 'polar', 'marble', 'silk', 'coral', 'starlings']) {
+      await run(`location.hash = '#/works/${id}'`);
+      await until(`farbenrausch.app.route.id === '${id}'`, id);
+      await hand();
+    }
+    await run(`location.hash = '#/smoke'`);
+    await until('farbenrausch.app.route.page === "smoke"', 'smoke');
+    await press('Colour in water');
+    await hand();
+    await press('Your picture');
+    await until('farbenrausch.app.smoke.picture.solid', 'picture');
+    await hand();
+    assert.equal(handed.length, 8);
+    for (const [, text, photo] of handed) {
+      const config = JSON.parse(text);
+      assert.ok(config.colours.length && config.theme.length, text);
+      assert.equal(!!photo, config.photo, 'photo');
+      // The Android side answers these two addresses with exactly what it was handed.
+      const { identifier } = await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `{ const real = window.fetch; window.fetch = async (url, more) =>
+        url === 'live/config.json' ? new Response(${JSON.stringify(text)}) : url === 'live/photo' ? real('data:image/webp;base64,${photo}') : real(url, more); }` });
+      await page.send('Page.setBypassCSP', { enabled: true });
+      await page.open('live');
+      await until('farbenrausch.live', 'live ' + config.scene);
+      assert.equal(await run('farbenrausch.live.config.scene'), config.scene);
+      assert.equal(await run('document.querySelectorAll("button").length'), 0, 'no controls');
+      await run(`(async () => { for (let i = 0; i < 90; i++) { farbenrausch.app.stage.advance(1 / 30); if (i % 8 === 7) await new Promise(r => setTimeout(r)); } farbenrausch.woken(); })()`);
+      await page.fingers([t => [100 + 200 * t, 300 + 100 * t]], 150);
+      assert.equal(await run('farbenrausch.app.stage.kit.gl.getError()'), 0, config.scene);
+      if (config.photo) {
+        const left = `(() => { const { kit } = farbenrausch.app.stage, d = farbenrausch.live.scene.picture.solid.read, a = new Float32Array(d.w * d.h * 4), gl = kit.gl;
+          gl.bindFramebuffer(gl.FRAMEBUFFER, d.fbo); gl.readPixels(0, 0, d.w, d.h, gl.RGBA, gl.FLOAT, a); let s = 0; for (let i = 0; i < a.length; i += 4) s += a[i]; return s / (d.w * d.h); })()`;
+        assert.ok(await run(left) < .98, 'touching dissolves the photo');
+        await run('for (let i = 0; i < 300; i++) farbenrausch.app.stage.advance(1 / 30)');
+        assert.ok(await run(left) > .999, 'the photo comes back');
+      }
+      await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+    }
   });
 
   assert.deepEqual(page.problems, [], 'messages in the console');

@@ -54,6 +54,9 @@ export class Shot {
   async wallpaper(home, lock) { app.wallpaper(await this.#text(), home, lock); }
 }
 
+/** Hands a scene to the moving wallpaper. Android then shows a preview, where the user decides. */
+export function setLive({ config, photo }) { app.live(JSON.stringify(config), photo || ''); }
+
 /** Asks for a picture of the user. The Android app answers through farbenrausch.picked(). */
 export function pickPicture(onpick) {
   if (app) return app.pick();
@@ -67,4 +70,6 @@ export const wholeScreen = on => app?.wholeScreen?.(on);
 
 // Called by the Android app.
 export const saved = ok => (ok ? note(tr('Bild in der Galerie gespeichert', 'Picture saved to your gallery')) : failed());
+export const liveSet = ok => (ok ? note(tr('Der bewegte Hintergrund ist gewechselt', 'Your moving wallpaper has changed'))
+  : note(tr('Dieses Gerät kennt keine bewegten Hintergründe', 'This device has no moving wallpapers')));
 export const wallpaperSet = ok => (ok ? note(tr('Der neue Hintergrund ist gesetzt', 'Your new wallpaper is set')) : failed());

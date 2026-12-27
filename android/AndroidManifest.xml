@@ -5,6 +5,7 @@
     <!-- Only Android 8 and 9 need this to put pictures into the gallery. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <uses-feature android:name="android.software.live_wallpaper" android:required="false" />
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
     <application
         android:label="Farbenrausch"
@@ -23,5 +24,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Only the system may show it, that is what the permission says. -->
+        <service
+            android:name=".LiveWallpaper"
+            android:label="Farbenrausch"
+            android:permission="android.permission.BIND_WALLPAPER"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/live" />
+        </service>
     </application>
 </manifest>

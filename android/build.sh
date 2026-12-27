@@ -28,7 +28,7 @@ sed -i '/rel="manifest"/d' "$OUT/assets/web/index.html"
 "$TOOLS/aapt2" compile --dir android/res -o "$OUT/res.zip"
 "$TOOLS/aapt2" link -o "$OUT/base.apk" --manifest android/AndroidManifest.xml -I "$JAR" \
   --version-code "$CODE" --version-name "$VERSION" "$OUT/res.zip"
-"$JDK/bin/javac" -source 8 -target 8 -Xlint:-options -encoding UTF-8 -cp "$JAR" -d "$OUT/classes" $(find android/src -name '*.java')
+"$JDK/bin/javac" -source 8 -target 8 -Xlint:all,-options -encoding UTF-8 -cp "$JAR" -d "$OUT/classes" $(find android/src -name '*.java')
 "$JDK/bin/jar" cf "$OUT/classes.jar" -C "$OUT/classes" .
 "$TOOLS/d8$BAT" --release --min-api 26 --lib "$JAR" --output "$OUT/dex" "$OUT/classes.jar"
 (cd "$OUT/dex" && "$TOOLS/aapt" add ../base.apk classes.dex >/dev/null)

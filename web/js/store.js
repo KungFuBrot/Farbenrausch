@@ -74,8 +74,13 @@ export function choosePalette(id) {
 export const paletteName = palette => palette.name || tr(palette.de, palette.en);
 export const isOwn = palette => state.own.some(p => p.id === palette.id);
 
+// The wallpaper brings its colours along.
+let lent = null;
+export function lend(colours) { lent = colours; }
+
 /** An empty palette is allowed while mixing, but smoke and works need something to paint with. */
 export const activeColours = () => {
+  if (lent) return lent;
   const { colours } = activePalette();
   return colours.length ? colours : PALETTES[0].colours;
 };

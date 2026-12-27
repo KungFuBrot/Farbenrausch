@@ -3,14 +3,15 @@ import { distance, fromHex, fromLch, harmonies, nameOf, toHex, toLch } from './c
 import { button, choice, closeSheet, dab, h, icon, note, sheet, slider } from './dom.js';
 import { currentLanguage, setLanguage, tr } from './language.js';
 import { TUBES, tubeName } from './mix.js';
-import { inApp, pickPicture } from './save.js';
+import { describe } from './live.js';
+import { inApp, pickPicture, setLive } from './save.js';
 import {
   MOST, activeColours, activePalette, addColour, addPalette, allPalettes, change, choosePalette, isOwn, paletteName,
   removeColour, removePalette, renamePalette, rollNewPalette, state,
 } from './store.js';
 import { WORKS } from './works/index.js';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 
 // ---- palettes, used by all pages ----
 
@@ -57,13 +58,15 @@ export function paletteSheet(app) {
 // ---- keeping pictures ----
 
 /** Shows the picture as it was at the moment of the tap, and what can be done with it. */
-export function keepSheet(shot) {
+export function keepSheet(shot, app) {
   const wide = (sign, text, onclick, extra = '') => h('button.wide' + extra, { type: 'button', onclick }, icon(sign), text);
   const actions = h('div.actions.stacked');
   const choose = (home, lock) => () => { shot.wallpaper(home, lock); closeSheet(); };
   actions.append(
+    // The plate for mixing does not move, everything else does.
+    ...(inApp && app.route.page !== 'mix' ? [wide('again', tr('Als bewegter Hintergrund', 'As moving wallpaper'), () => { setLive(describe(app)); closeSheet(); })] : []),
     wide('save', inApp ? tr('In der Galerie speichern', 'Save to the gallery') : tr('Herunterladen', 'Download'), () => { shot.save(); closeSheet(); }, '.main'),
-    ...(inApp ? [wide('phone', tr('Als Hintergrund', 'As wallpaper'), () => actions.replaceChildren(
+    ...(inApp ? [wide('phone', tr('Als stehender Hintergrund', 'As still wallpaper'), () => actions.replaceChildren(
       h('p', {}, tr('Wo soll das Bild erscheinen?', 'Where should the picture appear?')),
       wide('phone', tr('Startbildschirm', 'Home screen'), choose(true, false)),
       wide('phone', tr('Sperrbildschirm', 'Lock screen'), choose(false, true)),
@@ -72,8 +75,8 @@ export function keepSheet(shot) {
     ...(shot.canShare ? [wide('share', tr('Teilen', 'Share'), () => shot.share())] : []),
   );
   if (!inApp && matchMedia('(pointer: coarse)').matches) {
-    actions.append(h('p', {}, tr('Als Hintergrund: herunterladen und in der Galerie als Hintergrund festlegen. In der Android-App geht das mit einem Tipp.',
-      'As wallpaper: download it and set it in your gallery. The Android app does it with one tap.')));
+    actions.append(h('p', {}, tr('Als Hintergrund: herunterladen und in der Galerie als Hintergrund festlegen. In der Android-App geht das mit einem Tipp, auch bewegt.',
+      'As wallpaper: download it and set it in your gallery. The Android app does it with one tap, also moving.')));
   }
   sheet(tr('Dein Bild', 'Your picture'), h('div.keep', {}, h('img', { src: shot.url, alt: '' }), actions), () => shot.release());
 }

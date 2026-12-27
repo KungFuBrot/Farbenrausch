@@ -21,7 +21,7 @@ void main() {
 
 const LOOSEN = `
 in vec2 uv; out vec4 o;
-uniform sampler2D solid, ragged; uniform vec2 a, b, from; uniform float radius, strength, aspect, clock;
+uniform sampler2D solid, ragged; uniform vec2 a, b, from; uniform float radius, strength, aspect, clock, heal;
 void main() {
   vec2 p = vec2(uv.x * aspect, uv.y);
   float m = texture(solid, uv).r;
@@ -36,7 +36,8 @@ void main() {
     float when = length(p - from) + rough.g;
     m = min(m, clamp((when - clock) / .13 + 1., 0., 1.));
   }
-  o = vec4(max(m, 0.), 0, 0, 1);
+  if (heal > 0.) m += heal * (1. + 1.6 * rough.g);
+  o = vec4(clamp(m, 0., 1.), 0, 0, 1);
 }`;
 
 const RELEASE = `
@@ -170,6 +171,11 @@ export class Picture {
     this.#loosen(fluid, { a, b, radius, strength, clock: 0, from: [0, 0] }, medium, time, lose);
   }
 
+  /** Slowly comes back where it is missing. */
+  heal(fluid, dt) {
+    if (this.there) this.#loosen(fluid, { a: [0, 0], b: [0, 0], radius: 1, strength: 0, clock: 0, from: [0, 0], heal: dt * .45 }, 'night', 0, true);
+  }
+
   step(fluid, dt, medium, time) {
     if (!this.there || !this.clock) return;
     this.clock += dt * .26;
@@ -180,7 +186,7 @@ export class Picture {
 
   #loosen(fluid, values, medium, time, lose = false) {
     const { kit, run, solid, photo } = this, { aspect } = fluid;
-    kit.pass(run.loosen, { solid: solid.read, ragged: this.ragged, aspect, ...values }, solid.write);
+    kit.pass(run.loosen, { solid: solid.read, ragged: this.ragged, aspect, heal: 0, ...values }, solid.write);
     if (!lose) {
       const pair = { photo, solid: solid.read, next: solid.write };
       kit.pass(run.release, { ...pair, medium: MEDIA[medium] }, fluid.dye.read, { blend: 'add' });

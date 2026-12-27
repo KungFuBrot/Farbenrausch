@@ -1,6 +1,6 @@
 # How Farbenrausch works
 
-One program for both: plain JavaScript modules and WebGL 2 in `web/`, no build step, no libraries. The Android app is a thin shell (`android/`, one Java class) that shows the same files and adds what a page cannot do: gallery, wallpaper, sharing.
+One program for both: plain JavaScript modules and WebGL 2 in `web/`, no build step, no libraries. The Android app is a thin shell (`android/`, three Java classes) that shows the same files and adds what a page cannot do: gallery, wallpaper, sharing.
 
 | File in `web/js` | What it does |
 | --- | --- |
@@ -12,6 +12,7 @@ One program for both: plain JavaScript modules and WebGL 2 in `web/`, no build s
 | `works/` | one file for each work; `index.js` lists them |
 | `colour.js` | conversions, mixing, harmonies, names |
 | `store.js` | palettes and settings, kept in `localStorage` |
+| `live.js` | the moving wallpaper: one scene without controls |
 | `pages.js`, `dom.js`, `main.js` | controls, helpers, routes |
 
 ## The flow
@@ -41,6 +42,14 @@ Pictures are kept no larger than 2048 points and only in memory. In the Android 
 ## Keeping pictures
 
 A picture is drawn once more as large as the screen really is, so that it fits as wallpaper. The app needs the harmless permission `SET_WALLPAPER` for that, which Android grants without asking.
+
+## Moving wallpaper
+
+Android gives a wallpaper only a bare surface. `LiveWallpaper.java` turns it into a display of its own (`VirtualDisplay`) and shows a window with the page on it (`Presentation`), at the address `#/live`. The page asks for `live/config.json` and `live/photo`, which the app has written before.
+
+- It runs only while it can be seen, with 30 pictures a second and a coarser flow. Smoke and ink with a photo stand still when nobody touches them.
+- If Farbenrausch is not the wallpaper yet, Android shows its preview, where the user sets it. Otherwise the scene changes at once, because Android does not start the same wallpaper anew.
+- The colours are handed to Android, which tints its buttons after them.
 
 ## The works
 

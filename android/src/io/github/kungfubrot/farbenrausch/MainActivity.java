@@ -6,12 +6,12 @@ import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.WallpaperManager;
 import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Color;
 import android.graphics.ImageDecoder;
 import android.graphics.Insets;
 import android.graphics.Matrix;
@@ -30,11 +30,8 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
-import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
-import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.window.OnBackInvokedDispatcher;
 
 import java.io.ByteArrayInputStream;
@@ -49,8 +46,6 @@ import java.util.Locale;
 
 /** Shows the website from the files inside the app, and lends it what a page cannot do: gallery, wallpaper, sharing. */
 public class MainActivity extends Activity {
-    /** A made-up address. Everything under it is answered from the app, nothing goes to the network. */
-    private static final String HOST = "appassets.androidplatform.net";
     private static final int ASK_STORAGE = 1, PICK = 2;
     /** Longest side of a picture that is handed to the page. */
     private static final int LONGEST = 2048;
@@ -68,25 +63,14 @@ public class MainActivity extends Activity {
     private String unsaid = "";
     private String insets = "";
 
-    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    @SuppressLint("AddJavascriptInterface")
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         web = new WebView(this);
-        web.setBackgroundColor(Color.rgb(12, 10, 18));
-        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        web.setHapticFeedbackEnabled(false);
-        web.setLongClickable(false);
-        WebSettings settings = web.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
-        settings.setSupportZoom(false);
         // Larger system letters are respected as far as the controls have room for them.
-        settings.setTextZoom(Math.min(115, Math.round(100 * getResources().getConfiguration().fontScale)));
+        web.getSettings().setTextZoom(Math.min(115, Math.round(100 * getResources().getConfiguration().fontScale)));
         web.addJavascriptInterface(new Bridge(), "FarbenrauschApp");
-        web.setWebViewClient(new Files());
         web.setOnApplyWindowInsetsListener((view, all) -> {
             keepInsets(all);
             return all;
@@ -96,7 +80,7 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
         }
-        web.loadUrl("https://" + HOST + "/index.html");
+        new Files().open(web, Pages.ADDRESS);
     }
 
     // ---- the window ----
@@ -175,41 +159,15 @@ public class MainActivity extends Activity {
 
     // ---- the files of the page ----
 
-    private class Files extends WebViewClient {
-        @Override
-        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-            Uri address = request.getUrl();
-            String path = address.getPath();
-            if (HOST.equals(address.getHost()) && path != null && path.startsWith("/picked/") && picked != null) {
-                return new WebResourceResponse(pickedType, null, new ByteArrayInputStream(picked));
-            }
-            if (HOST.equals(address.getHost()) && path != null && !path.contains("..")) {
-                try {
-                    return new WebResourceResponse(typeOf(path), "utf-8", getAssets().open("web" + path));
-                } catch (IOException missing) {
-                    // Falls through to "not found".
-                }
-            }
-            return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
+    private class Files extends Pages {
+        Files() {
+            super(MainActivity.this);
         }
 
-        private String typeOf(String path) {
-            switch (path.substring(path.lastIndexOf('.') + 1)) {
-                case "html": return "text/html";
-                case "js": return "text/javascript";
-                case "css": return "text/css";
-                case "svg": return "image/svg+xml";
-                case "png": return "image/png";
-                case "webp": return "image/webp";
-                case "webmanifest": return "application/manifest+json";
-                default: return "application/octet-stream";
-            }
-        }
-
-        /** The app shows its own page and no other. */
         @Override
-        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-            return !HOST.equals(request.getUrl().getHost());
+        WebResourceResponse special(String path) {
+            byte[] picture = picked;
+            return path.startsWith("/picked/") && picture != null ? new WebResourceResponse(pickedType, null, new ByteArrayInputStream(picture)) : null;
         }
 
         @Override
@@ -262,6 +220,26 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+        /**
+         * Hands a scene to the moving wallpaper. If that is not in use yet, Android shows a preview in which the user
+         * sets it. Otherwise it changes at once, and the page hears about it through farbenrausch.liveSet().
+         */
+        @JavascriptInterface
+        public void live(String config, String photo) {
+            byte[] picture = photo.isEmpty() ? null : Base64.decode(photo, Base64.DEFAULT);
+            boolean kept = LiveWallpaper.keep(MainActivity.this, config, picture);
+            runOnUiThread(() -> {
+                if (!kept) {
+                    tell("liveSet(false)");
+                } else if (LiveWallpaper.isActive(MainActivity.this)) {
+                    LiveWallpaper.refresh();
+                    tell("liveSet(true)");
+                } else {
+                    chooseLive();
+                }
+            });
+        }
+
         /** Lets the user choose a picture. The page gets its address through farbenrausch.picked(). */
         @JavascriptInterface
         public void pick() {
@@ -287,6 +265,20 @@ public class MainActivity extends Activity {
 
         private String clean(String name) {
             return name.replaceAll("[^A-Za-z0-9._-]", "_");
+        }
+    }
+
+    private void chooseLive() {
+        Intent preview = new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
+                .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, new ComponentName(this, LiveWallpaper.class));
+        try {
+            startActivity(preview);
+        } catch (ActivityNotFoundException | SecurityException missing) {
+            try {
+                startActivity(new Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER));
+            } catch (ActivityNotFoundException | SecurityException none) {
+                tell("liveSet(false)");
+            }
         }
     }
 

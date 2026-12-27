@@ -2,9 +2,10 @@
 import { fromHex, readable, toHex, toLch, fromLch } from './colour.js';
 import { closeSheet, h, icon, note } from './dom.js';
 import { currentLanguage, tr } from './language.js';
+import { runLive } from './live.js';
 import { Mixer } from './mix.js';
 import { keepSheet, mixPage, smokePage, workPage, worksPage } from './pages.js';
-import { Shot, inApp, saved, wallpaperSet, wholeScreen } from './save.js';
+import { Shot, inApp, liveSet, saved, wallpaperSet, wholeScreen } from './save.js';
 import { Smoke } from './smoke.js';
 import { Stage } from './stage.js';
 import { activeColours, change, enterWork, onChange, state } from './store.js';
@@ -25,7 +26,7 @@ app.accent = hex => {
 
 app.save = async () => {
   const blob = await app.stage.picture();
-  if (blob) keepSheet(new Shot(blob));
+  if (blob) keepSheet(new Shot(blob), app);
 };
 
 /** Takes a picture of the user, as a file or as an address inside the app. */
@@ -138,6 +139,11 @@ function start() {
     return;
   }
   const { stage } = app;
+  if (location.hash === '#/live') {
+    ui.replaceChildren();
+    runLive(stage).then(running => Object.assign(globalThis.farbenrausch, { live: running, woken: running.woken }));
+    return;
+  }
   app.smoke = new Smoke(stage);
   let back;
   stage.onTouch = touching => {
@@ -173,6 +179,7 @@ globalThis.farbenrausch = {
   app,
   saved,
   wallpaperSet,
+  liveSet,
   picked: app.load,
   /** The back button: true if there was something to go back from. */
   back() {

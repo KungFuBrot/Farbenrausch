@@ -8,7 +8,7 @@
 
 ## Install
 
-1. On the phone, download [Farbenrausch-1.0.0.apk](https://github.com/KungFuBrot/Farbenrausch/releases/download/v1.0.0/Farbenrausch-1.0.0.apk) (Android 8 or newer).
+1. On the phone, download [Farbenrausch-1.1.0.apk](https://github.com/KungFuBrot/Farbenrausch/releases/download/v1.1.0/Farbenrausch-1.1.0.apk) (Android 8 or newer).
 2. Open the file. Android asks once whether your browser may install apps: allow it.
 3. If Play Protect warns about an unknown developer, choose **More details → Install anyway**. The app is not in the Play Store, so Google does not know it.
 
@@ -18,7 +18,7 @@
 - **Your own pictures:** load a photo and swipe across it. It dissolves in exactly its colours.
 - **Mixing:** put paint on a plate and smear it. Yellow and blue give green, as they do with real paint. Fine-tune the result, find colours that go with it and build palettes for everything else in the app.
 - **Works:** an ink garden, northern lights, marbled paper, a veil of millions of points, a coral reef and a flock of starlings. All of them react to touch and take on your colours.
-- **Keep it:** save and share every picture, or set it as wallpaper (Android app).
+- **Keep it:** save and share every picture. In the Android app also as wallpaper, still or **moving**: the works, smoke, water or your own photo, which dissolves when touched and comes back.
 
 ## Good to know
 

@@ -15,6 +15,9 @@ export class Stage {
     this.level = 1;
     this.slow = { sum: 0, frames: 0 };
     this.onTouch = null;
+    this.pace = 0; // least milliseconds between two pictures, 0: as many as the screen shows
+    this.each = null; // called before every picture
+    this.resting = null; // tells that nothing moves and no new picture is needed
     this.#listen();
     this.layout();
     canvas.addEventListener('webglcontextlost', e => e.preventDefault());
@@ -51,6 +54,7 @@ export class Stage {
     this.scene = null;
     this.layout(inset);
     this.scene = scene;
+    this.begun = false;
     this.last = 0;
     this.slow = { sum: 0, frames: 0 };
     scene?.enter?.();
@@ -98,6 +102,8 @@ export class Stage {
   #tick(now) {
     requestAnimationFrame(next => this.#tick(next));
     if (!this.scene || document.hidden) return;
+    if (this.pace && this.last && now - this.last < this.pace) return;
+    if (this.resting?.() && !this.fingers.size) return;
     const passed = this.last ? (now - this.last) / 1000 : 1 / 60;
     this.last = now;
     this.advance(Math.min(Math.max(passed, 1 / 240), 1 / 30));
@@ -106,6 +112,7 @@ export class Stage {
 
   /** One picture; tests call it directly to run faster than the clock. */
   advance(dt) {
+    this.begun = true;
     this.time += dt;
     for (const finger of this.fingers.values()) {
       const jump = [finger.at[0] - finger.from[0], finger.at[1] - finger.from[1]];
@@ -113,6 +120,7 @@ export class Stage {
       finger.speed = finger.speed.map((v, i) => v * .35 + jump[i] / dt * .65);
       finger.time = performance.now() - finger.since;
     }
+    this.each?.(dt, [...this.fingers.values()]);
     this.scene.frame(dt, this.time, [...this.fingers.values()]);
     for (const finger of this.fingers.values()) {
       finger.from = finger.at;
@@ -127,7 +135,7 @@ export class Stage {
     if (++this.slow.frames < 80) return;
     const average = this.slow.sum / this.slow.frames;
     this.slow = { sum: 0, frames: 0 };
-    if (average > .0235 && this.level < WORST) {
+    if (average > (this.pace ? .045 : .0235) && this.level < WORST) {
       this.level++;
       this.scene.resize?.();
     }
@@ -136,6 +144,8 @@ export class Stage {
   /** The current picture as a PNG, as fine as the screen can show it, so that it also makes a good wallpaper. */
   picture() {
     const { scene, canvas } = this;
+    // A quick finger may ask before anything has been drawn.
+    if (!this.begun) this.advance(1 / 60);
     const take = source => new Promise(done => source.toBlob(done, 'image/png'));
     if (scene.canvas) return take(scene.canvas);
     const { width, height } = canvas;

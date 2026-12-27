@@ -142,6 +142,12 @@ export class Coral {
     for (let i = 0; i < 6; i++) this.seeds.push([at[0] + .035 * Math.cos(i * 1.047), at[1] + .035 * Math.sin(i * 1.047), .014, .7]);
   }
 
+  /** Eats a hole into the reef, so that there is something to grow again. */
+  graze() {
+    const at = [Math.random() * this.aspect, Math.random()], radius = .07 + .07 * Math.random();
+    for (let i = 0; i < 48; i++) this.seeds.push([...at, radius, 0]);
+  }
+
   frame(dt, time, fingers) {
     const { kit, level } = this.stage, { run, now, aspect } = this;
     for (const finger of fingers) if (finger.moved) this.seeds.unshift([...this.into(finger.at), .02, .75]);
