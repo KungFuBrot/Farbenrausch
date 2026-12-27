@@ -1,0 +1,3 @@
+build/
+*.apk
+node_modules/

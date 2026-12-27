@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Farbenrausch</title>
+<meta name="description" content="Rauch, Wasser und Tinte verwirbeln, eigene Bilder darin auflösen, Farben wie echte Malfarbe mischen und sechs lebendige Kunstwerke. Paint with smoke, water and ink, dissolve your own pictures and mix colours like real paint.">
+<meta name="theme-color" content="#0c0a12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<canvas id="sheet" hidden></canvas>
+<div id="ui">
+  <!-- Replaced as soon as the program runs. It becomes visible only if that does not happen. -->
+  <p class="stuck">Farbenrausch startet hier nicht. Bitte aktualisiere deinen Browser, in der App „Android System WebView“ im Play Store.<br><br>
+  Farbenrausch does not start here. Please update your browser, for the app “Android System WebView” in the Play Store.</p>
+</div>
+</body>
+</html>
